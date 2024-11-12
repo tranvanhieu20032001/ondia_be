@@ -5,6 +5,7 @@ const {
   createProduct,
   getAllProducts,
   getSingleProduct,
+  getProductsByCategory,
   updateProduct,
   deleteProduct,
   uploadImage,
@@ -20,6 +21,10 @@ router
   .route("/")
   .post([authenticateUser, authorizePermissions("admin")], createProduct)
   .get(getAllProducts)
+
+router
+  .route("/category/:categoryId")
+  .get(getProductsByCategory);
 
 router
   .route("/uploadImage")

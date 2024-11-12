@@ -1,4 +1,4 @@
-const mongoose = require("mongoose")
+const mongoose = require("mongoose");
 
 const ProductSchema = new mongoose.Schema(
   {
@@ -8,80 +8,82 @@ const ProductSchema = new mongoose.Schema(
       trim: true,
       maxlength: [100, "Name cannot be more than 100 characters"],
     },
-
-    price: {
-      type: Number,
-      required: [true, "Please provide price value"],
-      default: 0,
-    },
-
     description: {
       type: String,
       required: [true, "Please provide description"],
       maxlength: [1000, "Description can not be more than 1000 characters"],
     },
-
-    image: {
-      type: String,
-      default: "/uploads/example.jpeg",
+    images: {
+      type: [String],
+      default: ["/uploads/example.jpeg"],
     },
-
     category: {
-      type: String,
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Category",
       required: [true, "Please provide category"],
-      enum: ["office", "kitchen", "bedroom"],
     },
-
     company: {
       type: String,
-      required: [true, "Please provide company"],
+      required: [false, "Please provide company"],
       enum: {
-        values: ["ikea", "liddy", "marcos"],
+        values: ["Xiaomi", "Ecovacs", "Tineco","Xiaomi-Redmi","Xiaomi - Lumias","NWT-Lumias","Xiaomi- Lumias","Xiaomi-KingSmith"],
         message: "{VALUE} is not supported",
       },
     },
-
-    colors: {
-      type: [String],
-      default: ["#222"],
-      required: true,
-    },
-
     featured: {
       type: Boolean,
       default: false,
     },
-
     freeShipping: {
       type: Boolean,
       default: false,
     },
-
-    inventory: {
-      type: Number,
-      required: true,
-      default: 15,
-    },
-
     averageRating: {
       type: Number,
       default: 0,
     },
-
     numOfReviews: {
       type: Number,
       default: 0,
     },
-
     user: {
       type: mongoose.Types.ObjectId,
       ref: "User",
       required: true,
     },
-  },
-  { timestamps: true, toJSON: { virtuals: true }, toObject: { virtuals: true } }
-)
+    
+    variants: {
+      type: [
+        {
+          options: [
+            {
+              name: { type: String, required: true },
+              value: { type: String, required: true },
+            },
+          ],
+          price: {
+            type: Number,
+            required: true,
+            default: 0,
+          },
+          inventory: {
+            type: Number,
+            required: true,
+            default: 15,
+          },
+        },
+      ],
+    },
 
+    colors: {
+      type: [String],
+      default: ["#000000"],
+    },
+  },
+  { timestamps: true }
+);
+
+module.exports = mongoose.model("Product", ProductSchema);
 // If I want to search single product, in tha product I also want to have all reviews associated with that product.
 ProductSchema.virtual("reviews", {
   ref: "Review",

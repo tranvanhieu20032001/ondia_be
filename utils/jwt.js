@@ -1,29 +1,44 @@
-const jwt = require("jsonwebtoken")
+const jwt = require("jsonwebtoken");
 
-const createJWT = ({ payload }) => {
-  const token = jwt.sign(payload, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_LIFETIME,
-  })
-  return token
-}
+const createJWT = ({ payload, expiresIn }) => {
+  return jwt.sign(payload, process.env.JWT_SECRET, {
+    expiresIn,
+  });
+};
 
-// Verify the token
-const isTokenValid = ({ token }) => jwt.verify(token, process.env.JWT_SECRET)
+const isTokenValid = ({ token }) => jwt.verify(token, process.env.JWT_SECRET);
 
-const attachCookiesToResponse = ({ res, user }) => {
-  const token = createJWT({ payload: user })
-  const oneDay = 1000 * 60 * 60 * 24
-  //   res.cookie('name', value, [option]), option = httpOnly, expires
-  res.cookie("token", token, {
+const attachCookiesToResponse = ({ res, user, accessToken, refreshToken }) => {
+  const accessTokenTTL = process.env.JWT_ACCESS_LIFETIME || "15m";
+  const refreshTokenTTL = process.env.JWT_REFRESH_LIFETIME || "7d";
+
+  const newAccessToken = accessToken || createJWT({ payload: user, expiresIn: accessTokenTTL });
+  const newRefreshToken = refreshToken || createJWT({ payload: user, expiresIn: refreshTokenTTL });
+
+  const oneDay = 1000 * 60 * 60 * 24;
+  const secure = process.env.NODE_ENV === "production";
+  const cookieOptions = {
     httpOnly: true,
-    expires: new Date(Date.now() + oneDay),
-    secure: process.env.NODE_ENV === "production",
+    secure,
     signed: true,
-  })
-}
+  };
+
+  res.cookie("token", newAccessToken, {
+    ...cookieOptions,
+    maxAge: 1000 * 60 * 15,
+  });
+
+  res.cookie("refreshToken", newRefreshToken, {
+    ...cookieOptions,
+    maxAge: 7 * oneDay,
+  });
+
+  return { accessToken: newAccessToken, refreshToken: newRefreshToken };
+};
+
 
 module.exports = {
   createJWT,
   isTokenValid,
   attachCookiesToResponse,
-}
+};

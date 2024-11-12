@@ -1,29 +1,20 @@
-const express = require("express")
-const router = express.Router()
-
+const express = require("express");
+const router = express.Router();
 const {
   authenticateUser,
   authorizePermissions,
-} = require("../middleware/authentication")
-
+} = require("../middleware/authentication");
 const {
-  getAllOrders,
-  getSingleOrder,
-  getCurrentUserOrder,
-  createOrder,
-  updateOrder,
-} = require("../controllers/orderController")
+      createOrder,
+      getUserOrders,
+      updateOrderStatus
+} = require("../controllers/orderController");
 
-router
-  .route("/")
-  .post(authenticateUser, createOrder)
-  .get(authenticateUser, authorizePermissions("admin"), getAllOrders)
+router.route("/")
+      .get([authenticateUser, authorizePermissions("admin")], getUserOrders)
+      .post(authenticateUser, createOrder);
 
-router.route("/showAllMyOrders").get(authenticateUser, getCurrentUserOrder)
+router.route("/status")
+      .get(authenticateUser, updateOrderStatus);
 
-router
-  .route("/:id")
-  .get(authenticateUser, getSingleOrder)
-  .patch(authenticateUser, updateOrder)
-
-module.exports = router
+module.exports = router;

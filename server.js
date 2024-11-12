@@ -13,7 +13,9 @@ const connectDB = require("./db/connect")
 // Require Routers
 const authRouter = require("./routes/authRoutes")
 const userRouter = require("./routes/userRoutes")
+const categoryRouter = require("./routes/categotyRoutes")
 const productRouter = require("./routes/productRoutes")
+const cartRouter = require("./routes/cartRoutes")
 const reviewRouter = require("./routes/reviewRoutes")
 const orderRouter = require("./routes/orderRoutes")
 // Require Middleware
@@ -42,14 +44,16 @@ app.get("/api/v1/", (req, res) => {
 // Invoke Routers
 app.use("/api/v1/auth", authRouter)
 app.use("/api/v1/users", userRouter)
+app.use("/api/v1/categories", categoryRouter)
 app.use("/api/v1/products", productRouter)
+app.use("/api/v1/carts", cartRouter)
 app.use("/api/v1/reviews", reviewRouter)
 app.use("/api/v1/orders", orderRouter) 
 // Invoke Middleware
 app.use(notFoundMiddleware)
 app.use(errorHandlerMiddleware)
 
-const port = process.env.PORT || 5000
+const port = process.env.PORT || 5002
 const start = async () => {
   try {
     // Connect database
