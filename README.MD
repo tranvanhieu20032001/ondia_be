@@ -14,9 +14,10 @@ npm install
 Example:
 ```
 PORT=5000
-MONGO_URL=mongodb://localhost/ecommerce
-JWT_SECRET=your_secret_key_here
-JWT_LIFETIME=1d
+MONGO_URL=mongodb://localhost:27017/ecommerce
+JWT_SECRET=021c3efcd4419c652785f54b0690e048899714e6db46ca8809f4ef0628870a07
+JWT_ACCESS_LIFETIME="15m"
+JWT_REFRESH_LIFETIME="7d"
 
 ```
 
