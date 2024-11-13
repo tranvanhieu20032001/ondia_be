@@ -22,6 +22,11 @@ const UserSchema = new mongoose.Schema({
     },
   },
 
+  address: {
+    type: String,
+    required: false,
+  },
+
   password: {
     type: String,
     required: [true, "Please provide password"],

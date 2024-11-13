@@ -1,6 +1,7 @@
 const User = require("../models/userModel");
 const { StatusCodes } = require("http-status-codes");
 const CustomError = require("../errors");
+const {isPasswordStrong} = require("../utils/helper")
 const {
   createTokenUser,
   attachCookiesToResponse,
@@ -31,22 +32,28 @@ const showCurrentUser = async (req, res) => {
 
 //** ======================== Update user ========================
 const updateUser = async (req, res) => {
-  const { name, email } = req.body;
-  if (!name || !email) {
-    throw new CustomError.BadRequestError("Please provide value");
-  }
-  const user = await User.findOne({ _id: req.user.userId });
+    const { name, email, address } = req.body;
 
-  user.name = name;
-  user.email = email;
-  await user.save();
+    if (!name || !email) {
+      throw new CustomError.BadRequestError("Please provide name and email");
+    }
 
-  const tokenUser = createTokenUser(user);
+    const user = await User.findOne({ _id: req.user.userId });
 
-  // Tạo và gắn AccessToken và RefreshToken mới
-  attachCookiesToResponse({ res, user: tokenUser });
+    user.name = name;
+    user.email = email;
 
-  res.status(StatusCodes.OK).json({ user: tokenUser });
+    if (address) {
+      user.address = address;
+    }
+
+    await user.save();
+
+    const tokenUser = createTokenUser(user);
+
+    attachCookiesToResponse({ res, user: tokenUser });
+
+    res.status(StatusCodes.OK).json({ user: tokenUser });
 };
 
 //** ======================== Update user password ========================
@@ -55,6 +62,13 @@ const updateUserPassword = async (req, res) => {
   if (!oldPassword || !newPassword) {
     throw new CustomError.BadRequestError("Please provide both values");
   }
+
+  if (!isPasswordStrong(newPassword)) {
+    throw new CustomError.BadRequestError(
+      "Password must be at least 8 characters long, contain uppercase, lowercase, number, and special character"
+    );
+  }
+
   const user = await User.findOne({ _id: req.user.userId });
   const isPasswordCorrect = await user.comparePassword(oldPassword);
   if (!isPasswordCorrect) {

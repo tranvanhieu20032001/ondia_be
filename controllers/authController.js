@@ -2,12 +2,18 @@ const User = require("../models/userModel");
 const { StatusCodes } = require("http-status-codes");
 const CustomError = require("../errors");
 const { createTokenUser, attachCookiesToResponse, createJWT } = require("../utils");
+const {isPasswordStrong} = require("../utils/helper")
 
 const register = async (req, res) => {
   const { name, email, password } = req.body;
 
   if (await User.findOne({ email })) {
     throw new CustomError.BadRequestError("Email already exists");
+  }
+  if (!isPasswordStrong(password)) {
+    throw new CustomError.BadRequestError(
+      "Password must be at least 8 characters long, contain uppercase, lowercase, number, and special character"
+    );
   }
 
   const role = (await User.countDocuments({})) === 0 ? "admin" : "user";
