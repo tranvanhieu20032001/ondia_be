@@ -2,7 +2,19 @@ require("dotenv").config()
 require("express-async-errors")
 
 const express = require("express")
+const cors = require('cors');
 const app = express()
+
+const corsOptions = {
+  origin: (origin, callback) => {
+    callback(null, true);
+  },
+  methods: 'GET,POST,PUT,DELETE',
+  allowedHeaders: '*',
+  credentials: true,
+};
+
+app.use(cors(corsOptions));
 
 // Rest of the packages
 const morgan = require("morgan") //HTTP request logger middleware
