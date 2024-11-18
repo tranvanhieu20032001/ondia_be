@@ -31,7 +31,9 @@ const getAllProducts = async (req, res) => {
       });
     } catch (error) {
       console.error(error);
-      res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ message: "Server Error" });
+      res
+        .status(StatusCodes.INTERNAL_SERVER_ERROR)
+        .json({ message: "Server Error" });
     }
   } else {
     try {
@@ -43,7 +45,9 @@ const getAllProducts = async (req, res) => {
       });
     } catch (error) {
       console.error(error);
-      res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ message: "Server Error" });
+      res
+        .status(StatusCodes.INTERNAL_SERVER_ERROR)
+        .json({ message: "Server Error" });
     }
   }
 };
@@ -52,15 +56,21 @@ const getProductsByCategory = async (req, res) => {
   const { categoryId } = req.params;
   const { page, limit } = req.query;
 
+  // Nếu không có page và limit, trả về tất cả sản phẩm trong category
   if (!page || !limit) {
     try {
-      const products = await Product.find({ category: categoryId });
+      const products = await Product.find({
+        $or: [
+          { mainCategory: categoryId },
+          { subCategory: categoryId }
+        ]
+      });
 
       if (products.length === 0) {
         return res.status(StatusCodes.NOT_FOUND).json({ message: "No products found in this category" });
       }
 
-      res.status(StatusCodes.OK).json({
+      return res.status(StatusCodes.OK).json({
         totalProducts: products.length,
         totalPages: 1,
         currentPage: 1,
@@ -68,11 +78,11 @@ const getProductsByCategory = async (req, res) => {
       });
     } catch (error) {
       console.error(error);
-      res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ message: "Server Error" });
+      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ message: "Server Error" });
     }
-    return;
   }
 
+  // Nếu có page và limit, thực hiện phân trang
   const pageNumber = parseInt(page, 10);
   const pageSize = parseInt(limit, 10);
 
@@ -81,13 +91,24 @@ const getProductsByCategory = async (req, res) => {
   }
 
   try {
-    const totalProducts = await Product.countDocuments({ category: categoryId });
+    const totalProducts = await Product.countDocuments({
+      $or: [
+        { mainCategory: categoryId },
+        { subCategory: categoryId }
+      ]
+    });
 
     const totalPages = Math.ceil(totalProducts / pageSize);
 
-    const currentPage = Math.min(pageNumber, totalPages);
+    // Điều chỉnh currentPage nếu vượt quá totalPages
+    const currentPage = pageNumber > totalPages ? totalPages : pageNumber;
 
-    const products = await Product.find({ category: categoryId })
+    const products = await Product.find({
+      $or: [
+        { mainCategory: categoryId },
+        { subCategory: categoryId }
+      ]
+    })
       .skip((currentPage - 1) * pageSize)
       .limit(pageSize);
 
@@ -107,9 +128,10 @@ const getProductsByCategory = async (req, res) => {
   }
 };
 
+
 const getSingleProduct = async (req, res) => {
   const { id: productId } = req.params;
-  const product = await Product.findById(productId).populate("reviews");
+  const product = await Product.findById(productId).populate("reviews").lean();;
 
   if (!product) {
     throw new CustomError.BadRequestError(`No product with id ${productId}`);
@@ -157,7 +179,11 @@ const uploadImage = async (req, res) => {
     throw new CustomError.BadRequestError("Image must be smaller than 1MB");
   }
 
-  const imagePath = path.join(__dirname, "../public/uploads", productImage.name);
+  const imagePath = path.join(
+    __dirname,
+    "../public/uploads",
+    productImage.name
+  );
   await productImage.mv(imagePath);
 
   res.status(StatusCodes.OK).json({ image: `/uploads/${productImage.name}` });

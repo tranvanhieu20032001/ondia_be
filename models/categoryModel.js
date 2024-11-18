@@ -11,8 +11,25 @@ const CategorySchema = new mongoose.Schema(
       type: String,
       required: [false, "Please provide category description"],
     },
+    parentCategory: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Category",
+      default: null,
+    },
   },
   { timestamps: true }
 );
 
-module.exports = mongoose.model("Category", CategorySchema);
+
+CategorySchema.virtual('children', {
+  ref: 'Category',
+  localField: '_id',
+  foreignField: 'parentCategory',
+  justOne: false,
+});
+
+
+CategorySchema.set('toObject', { virtuals: true });
+CategorySchema.set('toJSON', { virtuals: true });
+
+module.exports = mongoose.model('Category', CategorySchema);

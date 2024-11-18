@@ -17,10 +17,15 @@ const ProductSchema = new mongoose.Schema(
       type: [String],
       default: ["/uploads/example.jpeg"],
     },
-    category: {
+    mainCategory: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Category",
-      required: [true, "Please provide category"],
+      required: [true, "Please provide main category"],
+    },
+    subCategory: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Category",
+      required: false,
     },
     company: {
       type: String,
@@ -83,7 +88,6 @@ const ProductSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model("Product", ProductSchema);
 // If I want to search single product, in tha product I also want to have all reviews associated with that product.
 ProductSchema.virtual("reviews", {
   ref: "Review",

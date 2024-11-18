@@ -11,94 +11,63 @@ mongoose.connect("mongodb://localhost:27017/ecommerce", {
 
 const clearProductsBeforeImport = async () => {
   try {
-    // Xóa tất cả sản phẩm
+    // Delete all products before importing new ones
     await Product.deleteMany({});
-    console.log("Đã xóa tất cả sản phẩm.");
+    console.log("Deleted all existing products.");
   } catch (error) {
-    console.log("Lỗi khi xóa sản phẩm:", error);
+    console.log("Error deleting products:", error);
   }
 };
 
-const addProductsToCategories = async () => {
+const addProducts = async () => {
   try {
-    const categories = await Category.find();
+    // Lấy danh sách các category lớn và nhỏ
+    const parentCategories = await Category.find({ parentCategory: null }); // Lấy các category cha
+    const childCategories = await Category.find({ parentCategory: { $ne: null } }); // Lấy các category con
 
-    const categoryProducts = {
-      "Điện Thoại": [
-        { name: "iPhone 14", price: 999, description: "Smartphone cao cấp của Apple" },
-        { name: "Samsung Galaxy S21", price: 799, description: "Điện thoại Samsung với nhiều tính năng hiện đại" },
-      ],
-      "Laptop": [
-        { name: "MacBook Pro 16", price: 2399, description: "Laptop hiệu suất cao của Apple" },
-        { name: "Dell XPS 13", price: 1099, description: "Laptop mỏng nhẹ với màn hình InfinityEdge" },
-      ],
-      "Âm Thanh": [
-        { name: "Sony WH-1000XM4", price: 350, description: "Tai nghe chống ồn cao cấp" },
-        { name: "Bose SoundLink", price: 200, description: "Loa di động âm thanh chất lượng cao" },
-      ],
-      "Đồng Hồ": [
-        { name: "Apple Watch Series 7", price: 400, description: "Đồng hồ thông minh của Apple" },
-        { name: "Casio G-Shock", price: 150, description: "Đồng hồ chống sốc bền bỉ" },
-      ],
-      "Smarthome": [
-        { name: "Google Nest Hub", price: 100, description: "Thiết bị điều khiển nhà thông minh của Google" },
-        { name: "Amazon Echo Dot", price: 50, description: "Loa thông minh Alexa" },
-      ],
-      "Phụ Kiện": [
-        { name: "Ốp lưng iPhone", price: 15, description: "Ốp bảo vệ điện thoại" },
-        { name: "Cáp sạc USB-C", price: 10, description: "Cáp sạc nhanh chuẩn USB-C" },
-      ],
-      "PC": [
-        { name: "Intel Core i9 Desktop", price: 500, description: "PC cấu hình cao cho công việc và giải trí" },
-        { name: "Gaming Keyboard", price: 60, description: "Bàn phím chơi game có đèn LED" },
-      ],
-      "Tivi": [
-        { name: "LG OLED CX 55 inch", price: 1300, description: "Tivi OLED với chất lượng hình ảnh xuất sắc" },
-        { name: "Samsung QLED 65 inch", price: 1500, description: "Tivi QLED với độ phân giải cao" },
-      ],
-    };
-    for (const category of categories) {
-      const products = categoryProducts[category.name];
-      for (const productData of products) {
-        const product = new Product({
-          ...productData,
-          category: category._id, // Gán _id của danh mục hiện tại
-          company: "Xiaomi", // Cập nhật giá trị công ty
-          colors: ["#000000", "#FFFFFF"], // Cập nhật màu sắc mặc định
-          user: "672f035df7ca4cb9b0b242b0", // Cập nhật ID người dùng (sử dụng giá trị ID hợp lệ)
+    // Duyệt qua các category cha để thêm sản phẩm
+    for (let parent of parentCategories) {
+      const subCategories = childCategories.filter(child => child.parentCategory.toString() === parent._id.toString());
+
+      // Thêm sản phẩm cho mỗi category cha và con
+      for (let subCategory of subCategories) {
+        const newProduct = new Product({
+          name: `Product for ${subCategory.name}`, // Tên sản phẩm (có thể thay đổi)
+          description: `Description for product in category ${subCategory.name}`,
+          mainCategory: parent._id, // mainCategory là category cha
+          subCategory: subCategory._id, // subCategory là category con
+          company: "Xiaomi", // Có thể thêm các giá trị khác cho trường company
+          featured: true,
+          freeShipping: false,
           variants: [
             {
               options: [
-                {
-                  name: "Storage",
-                  value: "128GB",
-                },
-                {
-                  name: "Color",
-                  value: "Black",
-                },
+                { name: "Color", value: "Red" },
+                { name: "Storage", value: "64GB" },
               ],
-              price: productData.price,
-              inventory: 15, // Số lượng sản phẩm trong kho
+              price: 1000,
+              inventory: 50,
             },
           ],
-          featured: false, // Giá trị mặc định
-          freeShipping: true, // Cập nhật tính năng miễn phí vận chuyển
-          averageRating: 4.5, // Cập nhật đánh giá trung bình
-          numOfReviews: 20, // Cập nhật số lượng đánh giá
-          images: ["/uploads/example.jpeg"], // Cập nhật ảnh sản phẩm mặc định
+          colors: ["#FF0000", "#0000FF"], // Màu sắc sản phẩm
+          user: "67338729c06ad7b83afa8809", // ID người dùng (có thể lấy từ database)
         });
-        await product.save();
-      }}
 
-    console.log("Thêm sản phẩm thành công cho tất cả các danh mục.");
+        // Lưu sản phẩm vào cơ sở dữ liệu
+        await newProduct.save();
+        console.log(`Sản phẩm ${newProduct.name} đã được thêm vào ${subCategory.name}`);
+      }
+    }
+
+    console.log("All products added successfully!");
   } catch (error) {
-    console.log("Lỗi khi thêm sản phẩm:", error);
+    console.log("Error adding products:", error);
   } finally {
     mongoose.connection.close();
   }
 };
 
+// Clear previous products and add new ones
 clearProductsBeforeImport().then(() => {
-  addProductsToCategories();
+  addProducts();
 });
