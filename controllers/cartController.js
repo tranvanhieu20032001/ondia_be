@@ -3,7 +3,7 @@ const Product = require("../models/productModel");
 
 const addToCart = async (req, res) => {
   const { productId, quantity, price, variantId } = req.body;
-  const userId = req.user._id; // Assuming user is authenticated and their ID is in req.user._id
+  const userId = req.user.userId // Assuming user is authenticated and their ID is in req.user._id
 
   try {
     // Check if product exists
@@ -53,7 +53,7 @@ const addToCart = async (req, res) => {
 
 const removeFromCart = async (req, res) => {
   const { productId } = req.body;
-  const userId = req.user._id;
+  const userId = req.user.userId;
 
   try {
     const cart = await Cart.findOne({ user: userId });
@@ -77,7 +77,7 @@ const removeFromCart = async (req, res) => {
 
 const updateCartQuantity = async (req, res) => {
   const { productId, quantity } = req.body;
-  const userId = req.user._id;
+  const userId = req.user.userId;
 
   try {
     const cart = await Cart.findOne({ user: userId });
@@ -106,7 +106,7 @@ const updateCartQuantity = async (req, res) => {
 };
 
 const getCart = async (req, res) => {
-  const userId = req.user._id;
+  const userId = req.user.userId;
 
   try {
     const cart = await Cart.findOne({ user: userId }).populate("products.product");
@@ -122,7 +122,7 @@ const getCart = async (req, res) => {
 
 const clearCart = async (req, res) => {
   try {
-    const cart = await Cart.findOne({ user: req.user.id });
+    const cart = await Cart.findOne({ user: req.user.userId});
 
     if (!cart) {
       return res.status(404).json({ message: "Cart not found" });

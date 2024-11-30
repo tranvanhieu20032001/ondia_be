@@ -32,16 +32,17 @@ const showCurrentUser = async (req, res) => {
 
 //** ======================== Update user ========================
 const updateUser = async (req, res) => {
-    const { name, email, address } = req.body;
+    const { name, email, address, phone } = req.body;
 
-    if (!name || !email) {
-      throw new CustomError.BadRequestError("Please provide name and email");
+    if (!name || !email || !phone) {
+      throw new CustomError.BadRequestError("Please provide name and email and phone");
     }
 
     const user = await User.findOne({ _id: req.user.userId });
 
     user.name = name;
     user.email = email;
+    user.phone = phone;
 
     if (address) {
       user.address = address;
@@ -77,11 +78,27 @@ const updateUserPassword = async (req, res) => {
   user.password = newPassword;
   await user.save();
 
-  // Tạo và gắn lại AccessToken và RefreshToken khi mật khẩu được cập nhật
   const tokenUser = createTokenUser(user);
   attachCookiesToResponse({ res, user: tokenUser });
 
   res.status(StatusCodes.OK).json({ msg: "Success! Password Updated" });
+};
+
+const deleteUser = async (req, res) => {
+  const { id: userId } = req.params;
+
+  const user = await User.findOne({ _id: userId });
+  if (!user) {
+    throw new CustomError.NotFoundError("User does not exist");
+  }
+
+  checkPermissions(req.user, user._id);
+
+  await user.remove();
+
+  res
+    .status(StatusCodes.OK)
+    .json({ msg: `User with ID: ${userId} has been deleted` });
 };
 
 module.exports = {
@@ -90,4 +107,5 @@ module.exports = {
   showCurrentUser,
   updateUser,
   updateUserPassword,
+  deleteUser,
 };

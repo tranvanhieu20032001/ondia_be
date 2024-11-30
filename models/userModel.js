@@ -12,13 +12,21 @@ const UserSchema = new mongoose.Schema({
 
   email: {
     type: String,
-    unique: true,
     required: [true, "Please provide email"],
     // Custom Validators package
     validate: {
       // validator package
       validator: validator.isEmail,
       message: "Please provide valid email",
+    },
+  },
+
+  phone: {
+    type: String,
+    required: false,
+    validate: {
+      validator: (value) => /^[0-9]{10}$/.test(value),
+      message: "Please provide a valid phone number (10 digits starting with 0)",
     },
   },
 

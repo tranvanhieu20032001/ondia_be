@@ -11,6 +11,7 @@ const {
   showCurrentUser,
   updateUser,
   updateUserPassword,
+  deleteUser
 } = require("../controllers/userController")
 router
   .route("/")
@@ -19,5 +20,6 @@ router.route("/showMe").get(authenticateUser, showCurrentUser)
 router.route("/updateUser").patch(authenticateUser, updateUser)
 router.route("/updateUserPassword").patch(authenticateUser, updateUserPassword)
 router.route("/:id").get(authenticateUser, getSingleUser)
+router.route("/deleteUser/:id").delete(authenticateUser, authorizePermissions("admin", "owner"), deleteUser)
 
 module.exports = router
