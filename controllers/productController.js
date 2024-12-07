@@ -1,6 +1,7 @@
 const Product = require("../models/productModel");
 const CustomError = require("../errors");
 const { StatusCodes } = require("http-status-codes");
+const removeAccents = require("remove-accents");
 const path = require("path");
 
 const createProduct = async (req, res) => {
@@ -10,18 +11,30 @@ const createProduct = async (req, res) => {
 };
 
 const getAllProducts = async (req, res) => {
-  const { page = 1, limit = 30 } = req.query;
+  const { page = 1, limit = 30, search = "" } = req.query;
 
   const pageNumber = parseInt(page);
   const pageLimit = parseInt(limit);
+
+  const searchQuery = search
+    ? {
+        $or: [
+          { name: { $regex: search, $options: "i" } },
+          { name: { $regex: removeAccents(search), $options: "i" } },
+        ],
+      }
+    : {};
 
   if (pageNumber && pageLimit) {
     const skip = (pageNumber - 1) * pageLimit;
 
     try {
-      const products = await Product.find({}).populate("discount").skip(skip).limit(pageLimit);
+      const products = await Product.find(searchQuery)
+        .populate("discount")
+        .skip(skip)
+        .limit(pageLimit);
 
-      const totalProducts = await Product.countDocuments();
+      const totalProducts = await Product.countDocuments(searchQuery);
 
       res.status(StatusCodes.OK).json({
         total_products: totalProducts,
@@ -37,7 +50,7 @@ const getAllProducts = async (req, res) => {
     }
   } else {
     try {
-      const products = await Product.find({}).populate("discount");
+      const products = await Product.find(searchQuery).populate("discount");
 
       res.status(StatusCodes.OK).json({
         total_products: products.length,
@@ -54,20 +67,34 @@ const getAllProducts = async (req, res) => {
 
 const getProductsByCategory = async (req, res) => {
   const { categoryId } = req.params;
-  const { page, limit } = req.query;
+  const { page = 1, limit = 30, search = "" } = req.query;
 
-  // Nếu không có page và limit, trả về tất cả sản phẩm trong category
+  const searchQuery = search
+    ? {
+        $and: [
+          {
+            $or: [
+              { name: { $regex: search, $options: "i" } },
+              { name: { $regex: removeAccents(search), $options: "i" } },
+            ],
+          },
+          {
+            $or: [{ mainCategory: categoryId }, { subCategory: categoryId }],
+          },
+        ],
+      }
+    : {
+        $or: [{ mainCategory: categoryId }, { subCategory: categoryId }],
+      };
+
   if (!page || !limit) {
     try {
-      const products = await Product.find({
-        $or: [
-          { mainCategory: categoryId },
-          { subCategory: categoryId }
-        ]
-      }).populate("discount");
+      const products = await Product.find(searchQuery).populate("discount");
 
       if (products.length === 0) {
-        return res.status(StatusCodes.NOT_FOUND).json({ message: "No products found in this category" });
+        return res
+          .status(StatusCodes.NOT_FOUND)
+          .json({ message: "No products found in this category" });
       }
 
       return res.status(StatusCodes.OK).json({
@@ -78,42 +105,36 @@ const getProductsByCategory = async (req, res) => {
       });
     } catch (error) {
       console.error(error);
-      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ message: "Server Error" });
+      return res
+        .status(StatusCodes.INTERNAL_SERVER_ERROR)
+        .json({ message: "Server Error" });
     }
   }
 
-  // Nếu có page và limit, thực hiện phân trang
   const pageNumber = parseInt(page, 10);
   const pageSize = parseInt(limit, 10);
 
   if (pageNumber < 1 || pageSize < 1) {
-    return res.status(StatusCodes.BAD_REQUEST).json({ message: "Invalid page or limit value" });
+    return res
+      .status(StatusCodes.BAD_REQUEST)
+      .json({ message: "Invalid page or limit value" });
   }
 
   try {
-    const totalProducts = await Product.countDocuments({
-      $or: [
-        { mainCategory: categoryId },
-        { subCategory: categoryId }
-      ]
-    });
-
+    const totalProducts = await Product.countDocuments(searchQuery);
     const totalPages = Math.ceil(totalProducts / pageSize);
 
-    // Điều chỉnh currentPage nếu vượt quá totalPages
     const currentPage = pageNumber > totalPages ? totalPages : pageNumber;
 
-    const products = await Product.find({
-      $or: [
-        { mainCategory: categoryId },
-        { subCategory: categoryId }
-      ]
-    }).populate("discount")
+    const products = await Product.find(searchQuery)
+      .populate("discount")
       .skip((currentPage - 1) * pageSize)
       .limit(pageSize);
 
     if (products.length === 0) {
-      return res.status(StatusCodes.NOT_FOUND).json({ message: "No products found in this category" });
+      return res
+        .status(StatusCodes.NOT_FOUND)
+        .json({ message: "No products found in this category" });
     }
 
     res.status(StatusCodes.OK).json({
@@ -124,14 +145,18 @@ const getProductsByCategory = async (req, res) => {
     });
   } catch (error) {
     console.error(error);
-    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ message: "Server Error" });
+    res
+      .status(StatusCodes.INTERNAL_SERVER_ERROR)
+      .json({ message: "Server Error" });
   }
 };
 
-
 const getSingleProduct = async (req, res) => {
   const { id: productId } = req.params;
-  const product = await Product.findById(productId).populate("discount").populate("reviews").lean();;
+  const product = await Product.findById(productId)
+    .populate("discount")
+    .populate("reviews")
+    .lean();
 
   if (!product) {
     throw new CustomError.BadRequestError(`No product with id ${productId}`);

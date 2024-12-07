@@ -1,5 +1,4 @@
 const Order = require("../models/orderModel");
-const Product = require("../models/productModel");
 const CustomError = require("../errors");
 const { StatusCodes } = require("http-status-codes");
 
@@ -19,6 +18,7 @@ const createOrder = async (req, res) => {
       shippingAddress,
       phone,
       paymentMethod,
+      paymentStatus: "Pending",
     });
 
     res.status(StatusCodes.CREATED).json({ order });
@@ -71,11 +71,11 @@ const getSingleOrder = async (req, res) => {
 
 const updateOrderStatus = async (req, res) => {
   const { id: orderId } = req.params;
-  const { orderStatus } = req.body;
+  const { orderStatus, paymentStatus } = req.body;
 
-  if (!orderStatus) {
+  if (!orderStatus && !paymentStatus) {
     throw new CustomError.BadRequestError(
-      "Please provide a valid order status"
+      "Please provide a valid order status or payment status"
     );
   }
 
@@ -86,13 +86,22 @@ const updateOrderStatus = async (req, res) => {
     "Delivered",
     "Cancelled",
   ];
-  if (!validStatuses.includes(orderStatus)) {
+  if (orderStatus && !validStatuses.includes(orderStatus)) {
     throw new CustomError.BadRequestError("Invalid order status");
   }
 
+  const validPaymentStatuses = ["Pending", "Paid", "Failed", "Refunded"];
+  if (paymentStatus && !validPaymentStatuses.includes(paymentStatus)) {
+    throw new CustomError.BadRequestError("Invalid payment status");
+  }
+
+  const updateData = {};
+  if (orderStatus) updateData.orderStatus = orderStatus;
+  if (paymentStatus) updateData.paymentStatus = paymentStatus;
+
   const order = await Order.findByIdAndUpdate(
     orderId,
-    { orderStatus },
+    updateData,
     { new: true, runValidators: true }
   );
 
