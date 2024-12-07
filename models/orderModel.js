@@ -4,21 +4,21 @@ const OrderSchema = new mongoose.Schema(
   {
     user: {
       type: mongoose.Types.ObjectId,
-      ref: "User", // Liên kết với model User
+      ref: "User",
       required: true,
     },
     products: [
       {
         product: {
           type: mongoose.Types.ObjectId,
-          ref: "Product", // Liên kết với model Product
+          ref: "Product",
           required: true,
         },
         quantity: {
           type: Number,
           required: true,
           default: 1,
-          min: [1, "Quantity must be at least 1"], // Số lượng phải tối thiểu là 1
+          min: [1, "Quantity must be at least 1"],
         },
         price: {
           type: Number,
@@ -26,18 +26,23 @@ const OrderSchema = new mongoose.Schema(
         },
         variant: {
           type: mongoose.Schema.Types.ObjectId,
-          ref: "Variant", // Nếu bạn có model Variant cho các tuỳ chọn sản phẩm
+          ref: "Variant",
         },
       },
     ],
     totalPrice: {
       type: Number,
       required: true,
-      default: 0, // Tổng giá của đơn hàng, sẽ được tính sau khi thêm sản phẩm
+      default: 0,
     },
     shippingAddress: {
       type: String,
       required: true,
+    },
+    phone: {
+      type: String,
+      required: true,
+      match: [/^\d{10,15}$/, "Please provide a valid phone number"],
     },
     paymentMethod: {
       type: String,
@@ -60,7 +65,6 @@ const OrderSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Pre-save hook to calculate totalPrice before saving order
 OrderSchema.pre("save", function (next) {
   this.totalPrice = this.products.reduce((total, productItem) => {
     return total + productItem.price * productItem.quantity;

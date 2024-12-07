@@ -1,97 +1,158 @@
-const Order = require("../models/orderModel");  // Import Order model
-const Product = require("../models/productModel");  // Import Product model
-const User = require("../models/userModel");  // Import User model
+const Order = require("../models/orderModel");
+const Product = require("../models/productModel");
+const CustomError = require("../errors");
+const { StatusCodes } = require("http-status-codes");
 
-// Create a new order
 const createOrder = async (req, res) => {
+  const { products, shippingAddress, phone, paymentMethod } = req.body;
+
+  if (!phone) {
+    return res
+      .status(StatusCodes.BAD_REQUEST)
+      .json({ message: "Phone number is required" });
+  }
+
   try {
-    const { products, shippingAddress, paymentMethod } = req.body;
-    
-    // Find the user (you can use authentication to get the user id)
-    const user = await User.findById(req.user._id);
-    if (!user) {
-      return res.status(400).json({ message: "User not found" });
-    }
-
-    // Create the products array for the order
-    const orderProducts = [];
-    for (let i = 0; i < products.length; i++) {
-      const product = await Product.findById(products[i].product);
-      if (!product) {
-        return res.status(400).json({ message: `Product with ID ${products[i].product} not found` });
-      }
-
-      orderProducts.push({
-        product: product._id,
-        quantity: products[i].quantity,
-        price: product.price,
-        variant: products[i].variant || null,
-      });
-    }
-
-    // Create the order
-    const order = new Order({
-      user: user._id,
-      products: orderProducts,
+    const order = await Order.create({
+      user: req.user.userId,
+      products,
       shippingAddress,
+      phone,
       paymentMethod,
     });
 
-    // Save the order
-    await order.save();
-
-    res.status(201).json({ message: "Order created successfully", order });
+    res.status(StatusCodes.CREATED).json({ order });
   } catch (error) {
-    console.error("Error creating order:", error);
-    res.status(500).json({ message: "Server error" });
+    console.error(error);
+    res
+      .status(StatusCodes.INTERNAL_SERVER_ERROR)
+      .json({ message: "Server Error" });
   }
 };
 
-// Get all orders of a user
-const getUserOrders = async (req, res) => {
+const getOrderCurrentUser = async (req, res) => {
   try {
-    const orders = await Order.find({ user: req.user._id }).populate("products.product").populate("products.variant");
-    
-    if (orders.length === 0) {
-      return res.status(404).json({ message: "No orders found" });
-    }
+    const orders = await Order.find({ user: req.user.userId });
 
-    res.status(200).json({ orders });
+    res.status(StatusCodes.OK).json({ total_orders: orders.length, orders });
   } catch (error) {
-    console.error("Error fetching orders:", error);
-    res.status(500).json({ message: "Server error" });
+    console.error(error);
+    res
+      .status(StatusCodes.INTERNAL_SERVER_ERROR)
+      .json({ message: "Server Error" });
   }
 };
 
-// Update order status
+const getAllOrders = async (req, res) => {
+  try {
+    let orders = await Order.find({});
+    res.status(StatusCodes.OK).json({ total_orders: orders.length, orders });
+  } catch (error) {
+    console.error(error);
+    res
+      .status(StatusCodes.INTERNAL_SERVER_ERROR)
+      .json({ message: "Server Error" });
+  }
+};
+
+const getSingleOrder = async (req, res) => {
+  const { id: orderId } = req.params;
+
+  const order = await Order.findById(orderId)
+    .populate("products.product")
+    .lean();
+
+  if (!order || order.user.toString() !== req.user.userId.toString()) {
+    throw new CustomError.BadRequestError(`No order with id ${orderId}`);
+  }
+
+  res.status(StatusCodes.OK).json({ order });
+};
+
 const updateOrderStatus = async (req, res) => {
+  const { id: orderId } = req.params;
+  const { orderStatus } = req.body;
+
+  if (!orderStatus) {
+    throw new CustomError.BadRequestError(
+      "Please provide a valid order status"
+    );
+  }
+
+  const validStatuses = [
+    "Pending",
+    "Processing",
+    "Shipped",
+    "Delivered",
+    "Cancelled",
+  ];
+  if (!validStatuses.includes(orderStatus)) {
+    throw new CustomError.BadRequestError("Invalid order status");
+  }
+
+  const order = await Order.findByIdAndUpdate(
+    orderId,
+    { orderStatus },
+    { new: true, runValidators: true }
+  );
+
+  if (!order) {
+    throw new CustomError.BadRequestError(`No order with id ${orderId}`);
+  }
+
+  res.status(StatusCodes.OK).json({ order });
+};
+
+const deleteOrder = async (req, res) => {
+  const { id: orderId } = req.params;
+
+  const order = await Order.findByIdAndDelete(orderId);
+
+  if (!order || order.user.toString() !== req.user.userId.toString()) {
+    throw new CustomError.BadRequestError(`No order with id ${orderId}`);
+  }
+
+  res.status(StatusCodes.OK).json({ msg: "Order successfully removed" });
+};
+
+const getOrdersByStatus = async (req, res) => {
+  const { status } = req.query;
+
+  if (!status) {
+    throw new CustomError.BadRequestError("Please provide order status");
+  }
+
+  const validStatuses = [
+    "Pending",
+    "Processing",
+    "Shipped",
+    "Delivered",
+    "Cancelled",
+  ];
+  if (!validStatuses.includes(status)) {
+    throw new CustomError.BadRequestError("Invalid order status");
+  }
+
   try {
-    const { orderId, status } = req.body;
-
-    // Validate status
-    const validStatuses = ["Pending", "Processing", "Shipped", "Delivered", "Cancelled"];
-    if (!validStatuses.includes(status)) {
-      return res.status(400).json({ message: "Invalid status" });
-    }
-
-    // Find the order and update status
-    const order = await Order.findById(orderId);
-    if (!order) {
-      return res.status(404).json({ message: "Order not found" });
-    }
-
-    order.orderStatus = status;
-    await order.save();
-
-    res.status(200).json({ message: "Order status updated successfully", order });
+    const orders = await Order.find({
+      orderStatus: status,
+      user: req.user.userId,
+    });
+    res.status(StatusCodes.OK).json({ total_orders: orders.length, orders });
   } catch (error) {
-    console.error("Error updating order status:", error);
-    res.status(500).json({ message: "Server error" });
+    console.error(error);
+    res
+      .status(StatusCodes.INTERNAL_SERVER_ERROR)
+      .json({ message: "Server Error" });
   }
 };
 
 module.exports = {
   createOrder,
-  getUserOrders,
-  updateOrderStatus
+  getOrderCurrentUser,
+  getSingleOrder,
+  updateOrderStatus,
+  deleteOrder,
+  getOrdersByStatus,
+  getAllOrders,
 };

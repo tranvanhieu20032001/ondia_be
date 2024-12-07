@@ -31,7 +31,16 @@ const ProductSchema = new mongoose.Schema(
       type: String,
       required: [false, "Please provide company"],
       enum: {
-        values: ["Xiaomi", "Ecovacs", "Tineco","Xiaomi-Redmi","Xiaomi - Lumias","NWT-Lumias","Xiaomi- Lumias","Xiaomi-KingSmith"],
+        values: [
+          "Xiaomi",
+          "Ecovacs",
+          "Tineco",
+          "Xiaomi-Redmi",
+          "Xiaomi - Lumias",
+          "NWT-Lumias",
+          "Xiaomi- Lumias",
+          "Xiaomi-KingSmith",
+        ],
         message: "{VALUE} is not supported",
       },
     },
@@ -51,12 +60,19 @@ const ProductSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+
+    discount: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Discount",
+      required: false,
+    },
+
     user: {
       type: mongoose.Types.ObjectId,
       ref: "User",
       required: true,
     },
-    
+
     variants: {
       type: [
         {
@@ -95,11 +111,11 @@ ProductSchema.virtual("reviews", {
   foreignField: "product",
   justOne: false,
   // match: {rating: 5} // Get the reviews whose rating is only 5.
-})
+});
 
 ProductSchema.pre("remove", async function (next) {
   // Go to 'Reveiw; and delete all the review that are associated with this particular product
-  await this.model("Review").deleteMany({ product: this._id })
-})
+  await this.model("Review").deleteMany({ product: this._id });
+});
 
-module.exports = new mongoose.model("Product", ProductSchema)
+module.exports = new mongoose.model("Product", ProductSchema);

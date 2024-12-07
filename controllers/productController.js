@@ -19,7 +19,7 @@ const getAllProducts = async (req, res) => {
     const skip = (pageNumber - 1) * pageLimit;
 
     try {
-      const products = await Product.find({}).skip(skip).limit(pageLimit);
+      const products = await Product.find({}).populate("discount").skip(skip).limit(pageLimit);
 
       const totalProducts = await Product.countDocuments();
 
@@ -37,7 +37,7 @@ const getAllProducts = async (req, res) => {
     }
   } else {
     try {
-      const products = await Product.find({});
+      const products = await Product.find({}).populate("discount");
 
       res.status(StatusCodes.OK).json({
         total_products: products.length,
@@ -64,7 +64,7 @@ const getProductsByCategory = async (req, res) => {
           { mainCategory: categoryId },
           { subCategory: categoryId }
         ]
-      });
+      }).populate("discount");
 
       if (products.length === 0) {
         return res.status(StatusCodes.NOT_FOUND).json({ message: "No products found in this category" });
@@ -108,7 +108,7 @@ const getProductsByCategory = async (req, res) => {
         { mainCategory: categoryId },
         { subCategory: categoryId }
       ]
-    })
+    }).populate("discount")
       .skip((currentPage - 1) * pageSize)
       .limit(pageSize);
 
@@ -131,7 +131,7 @@ const getProductsByCategory = async (req, res) => {
 
 const getSingleProduct = async (req, res) => {
   const { id: productId } = req.params;
-  const product = await Product.findById(productId).populate("reviews").lean();;
+  const product = await Product.findById(productId).populate("discount").populate("reviews").lean();;
 
   if (!product) {
     throw new CustomError.BadRequestError(`No product with id ${productId}`);
