@@ -28,6 +28,14 @@ const OrderSchema = new mongoose.Schema(
           type: mongoose.Schema.Types.ObjectId,
           ref: "Variant",
         },
+        codeWarranty: { 
+          type: String,
+          required: false 
+        },
+        datesWarranty: {
+          type: [{ idWarranty: String, endDate: Date }],
+          default: []
+        }
       },
     ],
     totalPrice: {

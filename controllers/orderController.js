@@ -1,6 +1,8 @@
 const Order = require("../models/orderModel");
 const CustomError = require("../errors");
 const { StatusCodes } = require("http-status-codes");
+const Warranty = require("../models/warrantyModel");
+const Product = require("../models/productModel");
 
 const createOrder = async (req, res) => {
   const { products, shippingAddress, phone, paymentMethod } = req.body;
@@ -98,6 +100,35 @@ const updateOrderStatus = async (req, res) => {
   const updateData = {};
   if (orderStatus) updateData.orderStatus = orderStatus;
   if (paymentStatus) updateData.paymentStatus = paymentStatus;
+
+  if (orderStatus === "Delivered") {
+    const generateWarrantyCode = () => {
+      return `W-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
+    };
+  
+    const order = await Order.findById(orderId).select("products");
+  
+    const updatedProducts = await Promise.all(
+      order.products.map(async (product) => {
+        const productDetails = await Product.findById(product.product);
+    
+        if (productDetails.warranties.length !== 0) {
+          const listValue = []
+          for (const element of productDetails.warranties) {
+            const warrantyDetails = await Warranty.findById(element);
+            listValue.push({idWarranty: element, endDate: warrantyDetails.calculateEndDate()})
+          }
+          product.datesWarranty = listValue;
+          product.codeWarranty = generateWarrantyCode();
+        }
+    
+        return product;
+      })
+    );
+    
+  
+    updateData.products = updatedProducts;
+  }
 
   const order = await Order.findByIdAndUpdate(
     orderId,

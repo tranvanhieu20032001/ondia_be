@@ -96,6 +96,15 @@ const ProductSchema = new mongoose.Schema(
       ],
     },
 
+    warranties: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Warranty",
+        required: false,
+        default: [],
+      },
+    ],
+
     colors: {
       type: [String],
       default: ["#000000"],
