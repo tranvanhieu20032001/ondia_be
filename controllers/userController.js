@@ -10,8 +10,41 @@ const {
 
 //** ======================== Get all users ========================
 const getAllUsers = async (req, res) => {
-  const user = await User.find({ role: "user" }).select("-password");
-  res.status(StatusCodes.OK).json({ total_users: user.length, user });
+  try {
+    const { page, limit } = req.query;
+
+    // Kiểm tra xem có truyền `page` và `limit` hay không
+    if (page && limit) {
+      const pageNumber = parseInt(page, 10) || 1; // Mặc định page là 1 nếu không phải số
+      const limitNumber = parseInt(limit, 10) || 10; // Mặc định limit là 10 nếu không phải số
+      const skip = (pageNumber - 1) * limitNumber;
+
+      // Tìm user theo page và limit
+      const user = await User.find({ role: "user" })
+        .select("-password")
+        .skip(skip)
+        .limit(limitNumber);
+
+      const totalUsers = await User.countDocuments({ role: "user" });
+
+      return res.status(StatusCodes.OK).json({
+        total_users: totalUsers,
+        page: pageNumber,
+        limit: limitNumber,
+        total_pages: Math.ceil(totalUsers / limitNumber),
+        user,
+      });
+    }
+
+    // Lấy tất cả user nếu không có `page` và `limit`
+    const user = await User.find({ role: "user" }).select("-password");
+    return res.status(StatusCodes.OK).json({ total_users: user.length, user });
+  } catch (error) {
+    console.error("Error fetching users:", error);
+    return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
+      message: "Có lỗi xảy ra khi lấy danh sách người dùng",
+    });
+  }
 };
 
 //** ======================== Get single user ========================
@@ -46,6 +79,9 @@ const updateUser = async (req, res) => {
 
     if (address) {
       user.address = address;
+    }
+    if (phone) {
+      user.phone = phone;
     }
 
     await user.save();

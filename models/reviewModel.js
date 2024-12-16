@@ -1,9 +1,9 @@
-const mongoose = require("mongoose")
+const mongoose = require("mongoose");
 
 const ReviewSchema = new mongoose.Schema(
   {
     rating: {
-      type: String,
+      type: Number, // Sửa từ String sang Number
       min: 1,
       max: 5,
       required: [true, "Please provide rating"],
@@ -12,7 +12,7 @@ const ReviewSchema = new mongoose.Schema(
     title: {
       type: String,
       trim: true,
-      required: [true, "Please provide review title"],
+      required: [false, "Please provide review title"],
       maxlength: 100,
     },
 
@@ -27,17 +27,23 @@ const ReviewSchema = new mongoose.Schema(
       required: true,
     },
 
+    username: {
+      type: String,
+      required: [true, "Please provide username"],
+    },
+
     product: {
       type: mongoose.Types.ObjectId,
       ref: "Product",
       required: true,
     },
+    createdAt: { type: Date, default: Date.now },
   },
   { timestamps: true }
-)
+);
 
 // User can leave only one review for a product
-ReviewSchema.index({product: 1, user: 1}, {unique: true})
+ReviewSchema.index({ product: 1, user: 1 }, { unique: true });
 
 // Average rating
 ReviewSchema.statics.calculateAverageRating = async function (productId) {
@@ -46,33 +52,30 @@ ReviewSchema.statics.calculateAverageRating = async function (productId) {
     {
       $group: {
         _id: null,
-        averageRating: { $avg: "$rating" },
+        averageRating: { $avg: "$rating" }, // `$avg` sẽ hoạt động đúng với Number
         numOfReviews: { $sum: 1 },
       },
     },
-    //console.log(result) // {_id: null, averageRating: 4, numOfReviews: 2}
-  ])
+  ]);
 
   try {
     await this.model("Product").findOneAndUpdate(
       { _id: productId },
       {
-        // 👇 This is optional chaining in JavaScript
-        averageRating: Math.ceil(result[0]?.averageRating || 0),
+        averageRating: parseFloat(result[0]?.averageRating?.toFixed(1) || 0),
         numOfReviews: result[0]?.numOfReviews || 0,
       }
-    )
+    );
   } catch (error) {
-    console.log(error)
+    console.error("Error updating product:", error);
   }
-}
+};
 
 ReviewSchema.post("save", async function () {
-  await this.constructor.calculateAverageRating(this.product)
-})
+  await this.constructor.calculateAverageRating(this.product);
+});
 ReviewSchema.post("remove", async function () {
-  await this.constructor.calculateAverageRating(this.product)
-})
+  await this.constructor.calculateAverageRating(this.product);
+});
 
-
-module.exports = mongoose.model("Review", ReviewSchema)
+module.exports = mongoose.model("Review", ReviewSchema);

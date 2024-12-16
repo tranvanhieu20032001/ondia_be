@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const validator = require("validator");
 
 const OrderSchema = new mongoose.Schema(
   {
@@ -28,16 +29,26 @@ const OrderSchema = new mongoose.Schema(
           type: mongoose.Schema.Types.ObjectId,
           ref: "Variant",
         },
-        codeWarranty: { 
+        codeWarranty: {
           type: String,
-          required: false 
+          required: false,
         },
         datesWarranty: {
           type: [{ idWarranty: String, endDate: Date }],
-          default: []
-        }
+          default: [],
+        },
       },
     ],
+    subPrice: {
+      type: Number,
+      required: true,
+      default: 0,
+    },
+    discount: {
+      type: Number,
+      required: true,
+      default: 0,
+    },
     totalPrice: {
       type: Number,
       required: true,
@@ -51,6 +62,14 @@ const OrderSchema = new mongoose.Schema(
       type: String,
       required: true,
       match: [/^\d{10,15}$/, "Please provide a valid phone number"],
+    },
+    email: {
+      type: String,
+      required: [true, "Please provide email"],
+      validate: {
+        validator: validator.isEmail,
+        message: "Please provide valid email",
+      },
     },
     paymentMethod: {
       type: String,
@@ -79,9 +98,20 @@ const OrderSchema = new mongoose.Schema(
 );
 
 OrderSchema.pre("save", function (next) {
-  this.totalPrice = this.products.reduce((total, productItem) => {
+  this.subPrice = this.products.reduce((total, productItem) => {
     return total + productItem.price * productItem.quantity;
   }, 0);
+
+  if (this.discount < 100) {
+    this.totalPrice = this.subPrice * (1 - this.discount / 100);
+  } else {
+    this.totalPrice = this.subPrice - this.discount;
+  }
+
+  if (this.totalPrice < 0) {
+    this.totalPrice = 0;
+  }
+
   next();
 });
 

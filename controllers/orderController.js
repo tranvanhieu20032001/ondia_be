@@ -5,20 +5,55 @@ const Warranty = require("../models/warrantyModel");
 const Product = require("../models/productModel");
 
 const createOrder = async (req, res) => {
-  const { products, shippingAddress, phone, paymentMethod } = req.body;
+  const { products, shippingAddress, discount, phone, email, paymentMethod } = req.body;
 
   if (!phone) {
     return res
       .status(StatusCodes.BAD_REQUEST)
       .json({ message: "Phone number is required" });
   }
+  if (!shippingAddress) {
+    return res
+      .status(StatusCodes.BAD_REQUEST)
+      .json({ message: "Shipping adress is required" });
+  }
+
+  if (!email) {
+    return res
+      .status(StatusCodes.BAD_REQUEST)
+      .json({ message: "email adress is required" });
+  }
 
   try {
+    // Giảm inventory và tăng sold cho từng sản phẩm
+    for (const prod of products) {
+      const { product, quantity } = prod;
+
+      const dbProduct = await Product.findById(product);
+
+      if (!dbProduct) {
+        throw new Error(`Product with ID ${product} not found`);
+      }
+
+      if (dbProduct.inventory < quantity) {
+        throw new Error(
+          `Insufficient inventory for product: ${dbProduct.name}`
+        );
+      }
+
+      dbProduct.inventory -= quantity;
+      dbProduct.sold += quantity;
+      await dbProduct.save();
+    }
+
+    // Tạo đơn hàng
     const order = await Order.create({
       user: req.user.userId,
       products,
+      discount,
       shippingAddress,
       phone,
+      email,
       paymentMethod,
       paymentStatus: "Pending",
     });
@@ -28,7 +63,7 @@ const createOrder = async (req, res) => {
     console.error(error);
     res
       .status(StatusCodes.INTERNAL_SERVER_ERROR)
-      .json({ message: "Server Error" });
+      .json({ message: error.message || "Server Error" });
   }
 };
 
@@ -47,8 +82,25 @@ const getOrderCurrentUser = async (req, res) => {
 
 const getAllOrders = async (req, res) => {
   try {
-    let orders = await Order.find({});
-    res.status(StatusCodes.OK).json({ total_orders: orders.length, orders });
+    const { phone, page = 1, limit = 10 } = req.query;
+
+    const skip = (page - 1) * limit;
+    const ordersQuery = phone
+      ? { phone: { $regex: phone, $options: "i" } }
+      : {};
+
+    const orders = await Order.find(ordersQuery)
+      .skip(skip)
+      .limit(parseInt(limit))
+      .exec();
+
+    const totalOrders = await Order.countDocuments(ordersQuery);
+
+    res.status(StatusCodes.OK).json({
+      total_orders: totalOrders,
+      orders,
+      total_pages: Math.ceil(totalOrders / limit),
+    });
   } catch (error) {
     console.error(error);
     res
@@ -105,36 +157,37 @@ const updateOrderStatus = async (req, res) => {
     const generateWarrantyCode = () => {
       return `W-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
     };
-  
+
     const order = await Order.findById(orderId).select("products");
-  
+
     const updatedProducts = await Promise.all(
       order.products.map(async (product) => {
         const productDetails = await Product.findById(product.product);
-    
+
         if (productDetails.warranties.length !== 0) {
-          const listValue = []
+          const listValue = [];
           for (const element of productDetails.warranties) {
             const warrantyDetails = await Warranty.findById(element);
-            listValue.push({idWarranty: element, endDate: warrantyDetails.calculateEndDate()})
+            listValue.push({
+              idWarranty: element,
+              endDate: warrantyDetails.calculateEndDate(),
+            });
           }
           product.datesWarranty = listValue;
           product.codeWarranty = generateWarrantyCode();
         }
-    
+
         return product;
       })
     );
-    
-  
+
     updateData.products = updatedProducts;
   }
 
-  const order = await Order.findByIdAndUpdate(
-    orderId,
-    updateData,
-    { new: true, runValidators: true }
-  );
+  const order = await Order.findByIdAndUpdate(orderId, updateData, {
+    new: true,
+    runValidators: true,
+  });
 
   if (!order) {
     throw new CustomError.BadRequestError(`No order with id ${orderId}`);

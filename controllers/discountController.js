@@ -52,6 +52,30 @@ const getSingleDiscount = async (req, res) => {
   res.status(StatusCodes.OK).json({ discount });
 };
 
+const getDiscountByName = async (req, res) => {
+  const { name } = req.body; // Get the discount name from the request body
+
+  if (!name) {
+    return res.status(StatusCodes.BAD_REQUEST).json({
+      message: "Discount name is required",
+    });
+  }
+
+  try {
+    const discount = await Discount.findOne({ name: name });
+    if (!discount) {
+      return res.status(StatusCodes.NOT_FOUND).json({
+        message: `No discount found with name ${name}`,
+      });
+    }
+
+    res.status(StatusCodes.OK).json({ discount });
+  } catch (error) {
+    console.error(error);
+    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ message: "Server Error" });
+  }
+};
+
 const updateDiscount = async (req, res) => {
   const { id: discountId } = req.params;
 
@@ -88,4 +112,5 @@ module.exports = {
   getSingleDiscount,
   updateDiscount,
   deleteDiscount,
+  getDiscountByName
 };

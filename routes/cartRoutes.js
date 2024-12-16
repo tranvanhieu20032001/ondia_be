@@ -8,6 +8,7 @@ const {
   addToCart,
   removeFromCart,
   updateCartQuantity,
+  updateMultipleCartProducts,
   getCart,
   clearCart
 } = require("../controllers/cartController");
@@ -20,7 +21,8 @@ router
 
 router
   .route("/update")
-  .patch(authenticateUser, updateCartQuantity);
+  .patch(authenticateUser, updateCartQuantity)
+  .post(authenticateUser,updateMultipleCartProducts);
 
 router
   .route("/remove")

@@ -105,11 +105,57 @@ const updateCartQuantity = async (req, res) => {
   }
 };
 
+const updateMultipleCartProducts = async (req, res) => {
+  const { products } = req.body;
+  const userId = req.user.userId;
+
+  try {
+    const cart = await Cart.findOne({ user: userId });
+    if (!cart) {
+      return res.status(404).json({ message: "Cart not found" });
+    }
+
+    // Lặp qua tất cả sản phẩm và cập nhật số lượng
+    for (let { productId, quantity } of products) {
+      const productIndex = cart.products.findIndex(
+        (item) => item.product.toString() === productId.toString()
+      );
+
+      if (productIndex === -1) {
+        return res
+          .status(404)
+          .json({ message: `Product ${productId} not in cart` });
+      }
+
+      // Cập nhật số lượng sản phẩm
+      cart.products[productIndex].quantity = quantity;
+    }
+
+    // Lưu giỏ hàng cập nhật và tính lại tổng giá trị
+    const updatedCart = await cart.save();
+    const totalPrice = updatedCart.products.reduce(
+      (acc, item) => acc + item.product.price * item.quantity,
+      0
+    );
+
+    return res.status(200).json({
+      message: "Cart updated",
+      cart: updatedCart,
+      totalPrice: totalPrice.toLocaleString(),
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: "Server error" });
+  }
+};
+
 const getCart = async (req, res) => {
   const userId = req.user.userId;
 
   try {
-    const cart = await Cart.findOne({ user: userId }).populate("products.product");
+    const cart = await Cart.findOne({ user: userId }).populate(
+      "products.product"
+    );
     if (!cart) {
       return res.status(404).json({ message: "Cart not found" });
     }
@@ -122,7 +168,7 @@ const getCart = async (req, res) => {
 
 const clearCart = async (req, res) => {
   try {
-    const cart = await Cart.findOne({ user: req.user.userId});
+    const cart = await Cart.findOne({ user: req.user.userId });
 
     if (!cart) {
       return res.status(404).json({ message: "Cart not found" });
@@ -145,6 +191,7 @@ module.exports = {
   addToCart,
   removeFromCart,
   updateCartQuantity,
+  updateMultipleCartProducts,
   getCart,
-  clearCart
+  clearCart,
 };

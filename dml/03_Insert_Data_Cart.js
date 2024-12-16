@@ -5,7 +5,7 @@ const Product = require("../models/productModel");  // Import the Product model 
 async function insertCartData() {
   try {
     // Connect to MongoDB (use your actual connection string)
-    await mongoose.connect("mongodb://localhost:27017/ecommerce", {
+    await mongoose.connect("mongodb://127.0.0.1:27017/ecommerce", {
       useNewUrlParser: true,
       useUnifiedTopology: true,
     });

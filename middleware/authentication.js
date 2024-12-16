@@ -4,9 +4,12 @@ const { isTokenValid, attachCookiesToResponse } = require("../utils");
 const authenticateUser = async (req, res, next) => {
   const token = req.signedCookies.token;
   const refreshToken = req.signedCookies.refreshToken;
+  console.log("token",token);
+  console.log("refreshToken",refreshToken);
+  
 
   if (!token && !refreshToken) {
-    throw new CustomError.UnauthenticatedError("Authentication invalid");
+    throw new CustomError.UnauthenticatedError("Authentication invalid1");
   }
 
   try {
@@ -22,10 +25,10 @@ const authenticateUser = async (req, res, next) => {
         req.user = user;
         next();
       } catch (refreshError) {
-        throw new CustomError.UnauthenticatedError("Authentication invalid");
+        throw new CustomError.UnauthenticatedError("Authentication invalid2");
       }
     } else {
-      throw new CustomError.UnauthenticatedError("Authentication invalid");
+      throw new CustomError.UnauthenticatedError("Authentication invalid3");
     }
   }
 };

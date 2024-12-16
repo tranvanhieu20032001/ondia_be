@@ -8,6 +8,26 @@ const ProductSchema = new mongoose.Schema(
       trim: true,
       maxlength: [100, "Name cannot be more than 100 characters"],
     },
+    price: {
+      type: Number,
+      required: [true, "Please provide price"],
+      default: 0,
+    },
+    saleprice: {
+      type: Number,
+      required: false,
+      default: 0,
+    },
+    inventory: {
+      type: Number,
+      required: true,
+      default: 15,
+    },
+    sold: {
+      type: Number,
+      required: true,
+      default: 0,
+    },
     description: {
       type: String,
       required: [true, "Please provide description"],
@@ -21,6 +41,10 @@ const ProductSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Category",
       required: [true, "Please provide main category"],
+    },
+    flashsale: {
+      type: Boolean,
+      default: false,
     },
     subCategory: {
       type: mongoose.Schema.Types.ObjectId,
@@ -82,16 +106,6 @@ const ProductSchema = new mongoose.Schema(
               value: { type: String, required: true },
             },
           ],
-          price: {
-            type: Number,
-            required: true,
-            default: 0,
-          },
-          inventory: {
-            type: Number,
-            required: true,
-            default: 15,
-          },
         },
       ],
     },
@@ -109,21 +123,27 @@ const ProductSchema = new mongoose.Schema(
       type: [String],
       default: ["#000000"],
     },
+
+    specifications: [
+      {
+        name: { type: String, required: true },
+        value: { type: String, required: true },
+      },
+    ],
   },
   { timestamps: true }
 );
 
-// If I want to search single product, in tha product I also want to have all reviews associated with that product.
+// Virtuals và hooks vẫn giữ nguyên
+
 ProductSchema.virtual("reviews", {
   ref: "Review",
   localField: "_id",
   foreignField: "product",
   justOne: false,
-  // match: {rating: 5} // Get the reviews whose rating is only 5.
 });
 
 ProductSchema.pre("remove", async function (next) {
-  // Go to 'Reveiw; and delete all the review that are associated with this particular product
   await this.model("Review").deleteMany({ product: this._id });
 });
 

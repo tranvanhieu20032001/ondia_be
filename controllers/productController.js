@@ -11,106 +11,119 @@ const createProduct = async (req, res) => {
 };
 
 const getAllProducts = async (req, res) => {
-  const { page = 1, limit = 30, search = "" } = req.query;
+  const { 
+    page = 1, 
+    limit = 10, 
+    sort = "", 
+    search = "", 
+    company,
+    priceRange 
+  } = req.query;
 
-  const pageNumber = parseInt(page);
-  const pageLimit = parseInt(limit);
+  const pageNumber = parseInt(page, 10);
+  const pageLimit = parseInt(limit, 10);
 
-  const searchQuery = search
-    ? {
+  const searchQuery = {};
+
+  if (search) {
+    searchQuery.$or = [
+      { name: { $regex: search, $options: "i" } },
+      { name: { $regex: removeAccents(search), $options: "i" } },
+    ];
+  }
+
+  if (company) {
+    const companies = Array.isArray(company) ? company : company.split(",");
+    searchQuery.company = { $in: companies };
+  }
+  
+
+  if (priceRange) {
+    const [minPrice, maxPrice] = priceRange.split("-").map(Number);
+    searchQuery.price = {
+      ...(minPrice ? { $gte: minPrice } : {}),
+      ...(maxPrice ? { $lte: maxPrice } : {}),
+    };
+  }
+
+  let sortQuery = {};
+  if (sort === "price-asc") sortQuery = { price: 1 }; // Ascending price
+  if (sort === "price-desc") sortQuery = { price: -1 }; // Descending price
+  if (sort === "newest") sortQuery = { createdAt: -1 }; // Newest
+  if (sort === "best-seller") sortQuery = { sold: -1 }; // Best seller
+
+  try {
+    if (pageLimit === 100) {
+      const products = await Product.find(searchQuery)
+        .populate("discount")
+        .sort(sortQuery);
+
+      return res.status(200).json({
+        total_products: products.length,
+        products,
+      });
+    }
+
+    const skip = (pageNumber - 1) * pageLimit;
+
+    const products = await Product.find(searchQuery)
+      .populate("discount")
+      .sort(sortQuery)
+      .skip(skip)
+      .limit(pageLimit);
+
+    const totalProducts = await Product.countDocuments(searchQuery);
+
+    return res.status(200).json({
+      total_products: totalProducts,
+      total_pages: Math.ceil(totalProducts / pageLimit),
+      current_page: pageNumber,
+      products,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Server Error" });
+  }
+};
+
+
+
+const getProductsByCategory = async (req, res) => {
+  const { categoryId } = req.params;
+  const { page = 1, limit = 30, search = "", priceRange, company } = req.query;
+
+  const searchQuery = {
+    $or: [{ mainCategory: categoryId }, { subCategory: categoryId }],
+  };
+
+  if (search) {
+    searchQuery.$and = [
+      ...(searchQuery.$and || []),
+      {
         $or: [
           { name: { $regex: search, $options: "i" } },
           { name: { $regex: removeAccents(search), $options: "i" } },
         ],
-      }
-    : {};
-
-  if (pageNumber && pageLimit) {
-    const skip = (pageNumber - 1) * pageLimit;
-
-    try {
-      const products = await Product.find(searchQuery)
-        .populate("discount")
-        .skip(skip)
-        .limit(pageLimit);
-
-      const totalProducts = await Product.countDocuments(searchQuery);
-
-      res.status(StatusCodes.OK).json({
-        total_products: totalProducts,
-        total_pages: Math.ceil(totalProducts / pageLimit),
-        current_page: pageNumber,
-        products,
-      });
-    } catch (error) {
-      console.error(error);
-      res
-        .status(StatusCodes.INTERNAL_SERVER_ERROR)
-        .json({ message: "Server Error" });
-    }
-  } else {
-    try {
-      const products = await Product.find(searchQuery).populate("discount");
-
-      res.status(StatusCodes.OK).json({
-        total_products: products.length,
-        products,
-      });
-    } catch (error) {
-      console.error(error);
-      res
-        .status(StatusCodes.INTERNAL_SERVER_ERROR)
-        .json({ message: "Server Error" });
-    }
-  }
-};
-
-const getProductsByCategory = async (req, res) => {
-  const { categoryId } = req.params;
-  const { page = 1, limit = 30, search = "" } = req.query;
-
-  const searchQuery = search
-    ? {
-        $and: [
-          {
-            $or: [
-              { name: { $regex: search, $options: "i" } },
-              { name: { $regex: removeAccents(search), $options: "i" } },
-            ],
-          },
-          {
-            $or: [{ mainCategory: categoryId }, { subCategory: categoryId }],
-          },
-        ],
-      }
-    : {
-        $or: [{ mainCategory: categoryId }, { subCategory: categoryId }],
-      };
-
-  if (!page || !limit) {
-    try {
-      const products = await Product.find(searchQuery).populate("discount");
-
-      if (products.length === 0) {
-        return res
-          .status(StatusCodes.NOT_FOUND)
-          .json({ message: "No products found in this category" });
-      }
-
-      return res.status(StatusCodes.OK).json({
-        totalProducts: products.length,
-        totalPages: 1,
-        currentPage: 1,
-        products,
-      });
-    } catch (error) {
-      console.error(error);
-      return res
-        .status(StatusCodes.INTERNAL_SERVER_ERROR)
-        .json({ message: "Server Error" });
-    }
+      },
+    ];
   }
 
+  if (priceRange) {
+    const [minPrice, maxPrice] = priceRange.split("-").map(Number);
+    searchQuery.price = {
+      ...(minPrice ? { $gte: minPrice } : {}),
+      ...(maxPrice ? { $lte: maxPrice } : {}),
+    };
+  }
+
+  if (company) {
+    // Nếu company là một chuỗi, chia nó thành mảng
+    const companies = Array.isArray(company) ? company : company.split(",");
+    searchQuery.company = { $in: companies };
+  }
+  
+
+  // Phân trang
   const pageNumber = parseInt(page, 10);
   const pageSize = parseInt(limit, 10);
 
@@ -121,11 +134,13 @@ const getProductsByCategory = async (req, res) => {
   }
 
   try {
+    // Tổng số sản phẩm
     const totalProducts = await Product.countDocuments(searchQuery);
     const totalPages = Math.ceil(totalProducts / pageSize);
 
     const currentPage = pageNumber > totalPages ? totalPages : pageNumber;
 
+    // Lấy danh sách sản phẩm
     const products = await Product.find(searchQuery)
       .populate("discount")
       .skip((currentPage - 1) * pageSize)
@@ -150,6 +165,7 @@ const getProductsByCategory = async (req, res) => {
       .json({ message: "Server Error" });
   }
 };
+
 
 const getSingleProduct = async (req, res) => {
   const { id: productId } = req.params;
@@ -191,28 +207,36 @@ const deleteProduct = async (req, res) => {
 };
 
 const uploadImage = async (req, res) => {
-  if (!req.files || !req.files.image) {
-    throw new CustomError.BadRequestError("No image uploaded");
+  if (!req.files || !req.files.images || req.files.images.length === 0) {
+    throw new CustomError.BadRequestError("No images uploaded");
   }
 
-  const productImage = req.files.image;
-  if (!productImage.mimetype.startsWith("image")) {
-    throw new CustomError.BadRequestError("Please upload a valid image");
+  const uploadedImages = [];
+  const images = Array.isArray(req.files.images) ? req.files.images : [req.files.images];
+
+  for (const image of images) {
+    if (!image.mimetype.startsWith("image")) {
+      throw new CustomError.BadRequestError("Please upload only valid images");
+    }
+
+    if (image.size > 1024 * 1024) {
+      throw new CustomError.BadRequestError("Image must be smaller than 1MB");
+    }
+
+    const imagePath = path.join(
+      __dirname,
+      "../public/uploads",
+      image.name
+    );
+    
+    await image.mv(imagePath);
+
+    uploadedImages.push(`/uploads/${image.name}`);
   }
 
-  if (productImage.size > 1024 * 1024) {
-    throw new CustomError.BadRequestError("Image must be smaller than 1MB");
-  }
-
-  const imagePath = path.join(
-    __dirname,
-    "../public/uploads",
-    productImage.name
-  );
-  await productImage.mv(imagePath);
-
-  res.status(StatusCodes.OK).json({ image: `/uploads/${productImage.name}` });
+  res.status(StatusCodes.OK).json({ images: uploadedImages });
 };
+
 
 module.exports = {
   createProduct,
