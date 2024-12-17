@@ -39,11 +39,13 @@ const UserSchema = new mongoose.Schema({
     type: String,
     required: false,
   },
-
   password: {
     type: String,
     required: [true, "Please provide password"],
   },
+
+  resetPasswordToken: String,
+  resetPasswordExpire: Date,
   role: {
     type: String,
     enum: ["admin", "user"],

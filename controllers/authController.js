@@ -3,6 +3,8 @@ const { StatusCodes } = require("http-status-codes");
 const CustomError = require("../errors");
 const { createTokenUser, attachCookiesToResponse, createJWT } = require("../utils");
 const {isPasswordStrong} = require("../utils/helper")
+const { sendEmail } = require("../utils/email");
+const crypto = require("crypto");
 
 const register = async (req, res) => {
   const { name, email, password } = req.body;
@@ -66,4 +68,67 @@ const refreshToken = async (req, res) => {
   }
 };
 
-module.exports = { register, login, logout, refreshToken };
+
+const forgotPassword = async (req, res) => {
+  const { email } = req.body;
+
+  const user = await User.findOne({ email });
+  if (!user) {
+    throw new CustomError.BadRequestError("No user found with this email");
+  }
+
+  const resetToken = crypto.randomBytes(20).toString("hex");
+
+  user.resetPasswordToken = resetToken;
+  user.resetPasswordExpire = Date.now() + 3600000;
+  await user.save();
+
+  const resetURL = `${req.protocol}://${req.get("host")}/api/v1/auth/reset-password/${resetToken}`;
+
+  const message = `Click on the link to reset your password: \n\n ${resetURL}`;
+
+  try {
+    await sendEmail({
+      email: user.email,
+      subject: "Password Reset Request",
+      message,
+    });
+
+    res.status(StatusCodes.OK).json({ msg: "Password reset link sent to your email" });
+  } catch (error) {
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpire = undefined;
+    await user.save();
+    throw new CustomError.InternalServerError("Email could not be sent");
+  }
+};
+
+const resetPassword = async (req, res) => {
+  const { resetToken } = req.params;
+  const { password } = req.body;
+
+  const user = await User.findOne({
+    resetPasswordToken: resetToken,
+    resetPasswordExpire: { $gt: Date.now() },
+  });
+
+  if (!user) {
+    throw new CustomError.BadRequestError("Invalid or expired token");
+  }
+
+  if (!isPasswordStrong(password)) {
+    throw new CustomError.BadRequestError(
+      "Password must be at least 8 characters long, contain uppercase, lowercase, number, and special character"
+    );
+  }
+
+  user.password = password;
+  user.resetPasswordToken = undefined;
+  user.resetPasswordExpire = undefined;
+  await user.save();
+
+  res.status(StatusCodes.OK).json({ msg: "Password reset successful" });
+};
+
+
+module.exports = { register, login, logout, refreshToken,forgotPassword,resetPassword };
