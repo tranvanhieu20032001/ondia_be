@@ -9,6 +9,6 @@ router.route("/login").post(login)
 router.route("/refreshToken").get(refreshToken)
 router.route("/logout").get(logout)
 router.route("/forgot-password").post(forgotPassword)
-router.route("/reset-password/:resetToken").post(resetPassword)
+router.route("/reset-password").post(resetPassword)
 
 module.exports = router

@@ -83,9 +83,10 @@ const forgotPassword = async (req, res) => {
   user.resetPasswordExpire = Date.now() + 3600000;
   await user.save();
 
-  const resetURL = `${req.protocol}://${req.get("host")}/api/v1/auth/reset-password/${resetToken}`;
+  // const resetURL = `${req.protocol}://${req.get("host")}/api/v1/auth/reset-password/${resetToken}`;
+  const resetURL = `${resetToken}`;
 
-  const message = `Click on the link to reset your password: \n\n ${resetURL}`;
+  const message = `Your password reset code: \n\n ${resetURL}`;
 
   try {
     await sendEmail({
@@ -104,7 +105,7 @@ const forgotPassword = async (req, res) => {
 };
 
 const resetPassword = async (req, res) => {
-  const { resetToken } = req.params;
+  const { resetToken } = req.body;
   const { password } = req.body;
 
   const user = await User.findOne({
