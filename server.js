@@ -4,13 +4,15 @@ require("express-async-errors")
 const express = require("express")
 const cors = require('cors');
 const app = express()
+const path = require('path');
+app.use('/public', express.static(path.join(__dirname, 'public')));
 
 const corsOptions = {
   origin: (origin, callback) => {
     callback(null, true);
   },
-  methods: 'GET,POST,PUT,DELETE',
-  allowedHeaders: '*',
+  methods: 'GET,POST,PUT,DELETE,PATCH',
+  allowedHeaders: ['Content-Type', 'Authorization'],
   credentials: true,
 };
 

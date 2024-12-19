@@ -86,7 +86,7 @@ const forgotPassword = async (req, res) => {
   // const resetURL = `${req.protocol}://${req.get("host")}/api/v1/auth/reset-password/${resetToken}`;
   const resetURL = `${resetToken}`;
 
-  const message = `Your password reset code: \n\n ${resetURL}`;
+  const message = `Your password reset code: \n\n ${process.env.URL_FE}/forgot-password/${resetToken}`;
 
   try {
     await sendEmail({
@@ -105,8 +105,7 @@ const forgotPassword = async (req, res) => {
 };
 
 const resetPassword = async (req, res) => {
-  const { resetToken } = req.body;
-  const { password } = req.body;
+  const { resetToken, password } = req.body;
 
   const user = await User.findOne({
     resetPasswordToken: resetToken,
@@ -119,7 +118,7 @@ const resetPassword = async (req, res) => {
 
   if (!isPasswordStrong(password)) {
     throw new CustomError.BadRequestError(
-      "Password must be at least 8 characters long, contain uppercase, lowercase, number, and special character"
+      "Password must be at least 6 characters long, contain uppercase, lowercase, number"
     );
   }
 
