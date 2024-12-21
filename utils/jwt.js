@@ -18,10 +18,10 @@ const attachCookiesToResponse = ({ res, user, accessToken, refreshToken }) => {
   const oneDay = 1000 * 60 * 60 * 24;
   const secure = process.env.NODE_ENV === "production";
   const cookieOptions = {
-    httpOnly: true,    // Cookie chỉ truy cập qua HTTP, không thể truy cập bằng JavaScript
-    signed: true,      // Cookie được ký để đảm bảo tính toàn vẹn
-    secure: false,     // Không cần secure khi đang phát triển trên localhost
-    sameSite: process.env.NODE_ENV === 'production' ? 'None' : 'Lax',  // Dùng SameSite=None chỉ khi production
+    httpOnly: true,
+    signed: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: process.env.NODE_ENV === 'production' ? 'None' : 'Lax',
   };
   
   res.cookie('token', newAccessToken, {
