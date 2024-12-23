@@ -18,12 +18,14 @@ router
   .route("/")
   .get([authenticateUser, authorizePermissions("admin")], getAllOrders)
   .post(authenticateUser, createOrder);
+  router
+  .route("/guest").post(createOrder);
 
 router.route("/my_orders").get(authenticateUser, getOrderCurrentUser);
 
 router
   .route("/:id")
-  .get(authenticateUser, getSingleOrder)
+  .get(getSingleOrder)
   .delete(authenticateUser, authorizePermissions("admin"), deleteOrder);
 
 router

@@ -42,18 +42,17 @@ const ProductSchema = new mongoose.Schema(
       ref: "Category",
       required: [true, "Please provide main category"],
     },
-    flashsale: {
-      type: Boolean,
-      default: false,
+    tags: {
+      type: [String],
+      default: [],
+      enum: ["flashsale", "outstanding", "promotion", "new", "featured", "freeShipping"],
     },
     subCategory: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Category",
-      required: false,
     },
     company: {
       type: String,
-      required: [false, "Please provide company"],
       enum: {
         values: [
           "Xiaomi",
@@ -68,14 +67,6 @@ const ProductSchema = new mongoose.Schema(
         message: "{VALUE} is not supported",
       },
     },
-    featured: {
-      type: Boolean,
-      default: false,
-    },
-    freeShipping: {
-      type: Boolean,
-      default: false,
-    },
     averageRating: {
       type: Number,
       default: 0,
@@ -84,19 +75,15 @@ const ProductSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
-
     discount: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Discount",
-      required: false,
     },
-
     user: {
       type: mongoose.Types.ObjectId,
       ref: "User",
       required: true,
     },
-
     variants: {
       type: [
         {
@@ -109,21 +96,17 @@ const ProductSchema = new mongoose.Schema(
         },
       ],
     },
-
     warranties: [
       {
         type: mongoose.Schema.Types.ObjectId,
         ref: "Warranty",
-        required: false,
         default: [],
       },
     ],
-
     colors: {
       type: [String],
       default: ["#000000"],
     },
-
     specifications: [
       {
         name: { type: String, required: true },
@@ -133,8 +116,6 @@ const ProductSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
-
-// Virtuals và hooks vẫn giữ nguyên
 
 ProductSchema.virtual("reviews", {
   ref: "Review",
@@ -147,4 +128,4 @@ ProductSchema.pre("remove", async function (next) {
   await this.model("Review").deleteMany({ product: this._id });
 });
 
-module.exports = new mongoose.model("Product", ProductSchema);
+module.exports = mongoose.model("Product", ProductSchema);

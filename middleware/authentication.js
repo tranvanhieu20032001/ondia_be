@@ -4,8 +4,6 @@ const { isTokenValid, attachCookiesToResponse } = require("../utils");
 const authenticateUser = async (req, res, next) => {
   const token = req.signedCookies.token;
   const refreshToken = req.signedCookies.refreshToken;
-  console.log("token",token);
-  console.log("refreshToken",refreshToken);
   
 
   if (!token && !refreshToken) {

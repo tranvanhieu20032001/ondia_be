@@ -48,7 +48,7 @@ const createOrder = async (req, res) => {
 
     // Tạo đơn hàng
     const order = await Order.create({
-      user: req.user.userId,
+      user: req.user?.userId || null,
       products,
       discount,
       shippingAddress,
@@ -112,16 +112,33 @@ const getAllOrders = async (req, res) => {
 const getSingleOrder = async (req, res) => {
   const { id: orderId } = req.params;
 
-  const order = await Order.findById(orderId)
-    .populate("products.product")
-    .lean();
+  try {
+    const order = await Order.findById(orderId)
+      .populate("products.product")
+      .lean();
 
-  if (!order || order.user.toString() !== req.user.userId.toString()) {
-    throw new CustomError.BadRequestError(`No order with id ${orderId}`);
+    if (!order) {
+      return res
+        .status(StatusCodes.NOT_FOUND)
+        .json({ message: `No order found with id ${orderId}` });
+    }
+
+    // Kiểm tra nếu người dùng đã đăng nhập và đảm bảo rằng đơn hàng thuộc về họ
+    if (req.user && order.user.toString() !== req.user.userId.toString()) {
+      return res
+        .status(StatusCodes.FORBIDDEN)
+        .json({ message: "You are not authorized to view this order." });
+    }
+
+    res.status(StatusCodes.OK).json({ order });
+  } catch (error) {
+    console.error(error);
+    res
+      .status(StatusCodes.INTERNAL_SERVER_ERROR)
+      .json({ message: error.message || "Server Error" });
   }
-
-  res.status(StatusCodes.OK).json({ order });
 };
+
 
 const updateOrderStatus = async (req, res) => {
   const { id: orderId } = req.params;
