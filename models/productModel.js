@@ -31,7 +31,6 @@ const ProductSchema = new mongoose.Schema(
     description: {
       type: String,
       required: [true, "Please provide description"],
-      maxlength: [1000, "Description can not be more than 1000 characters"],
     },
     images: {
       type: [String],

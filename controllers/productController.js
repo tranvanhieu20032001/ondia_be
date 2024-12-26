@@ -177,6 +177,7 @@ const getSingleProduct = async (req, res) => {
   if (!product) {
     throw new CustomError.BadRequestError(`No product with id ${productId}`);
   }
+  console.log(product);
 
   res.status(StatusCodes.OK).json({ product });
 };
