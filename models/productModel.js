@@ -32,6 +32,10 @@ const ProductSchema = new mongoose.Schema(
       type: String,
       required: [true, "Please provide description"],
     },
+    avatar: {
+      type: [String],
+      default: ["/uploads/example.jpeg"],
+    },
     images: {
       type: [String],
       default: ["/uploads/example.jpeg"],

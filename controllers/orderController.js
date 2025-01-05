@@ -90,6 +90,7 @@ const getAllOrders = async (req, res) => {
       : {};
 
     const orders = await Order.find(ordersQuery)
+      .sort({ createdAt: -1 })
       .skip(skip)
       .limit(parseInt(limit))
       .exec();
@@ -108,6 +109,7 @@ const getAllOrders = async (req, res) => {
       .json({ message: "Server Error" });
   }
 };
+
 
 const getSingleOrder = async (req, res) => {
   const { id: orderId } = req.params;

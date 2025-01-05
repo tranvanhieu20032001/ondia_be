@@ -22,8 +22,8 @@ router
   .delete(deleteBanner);
 
 router
-  .route('/getByCodes')
-  .post(getBannersByCodes);
+  .route('/getByCodes/:code')
+  .get(getBannersByCodes);
 
 router
   .route('/uploadImageBanner')

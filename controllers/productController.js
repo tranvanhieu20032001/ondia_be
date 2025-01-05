@@ -90,7 +90,14 @@ const getAllProducts = async (req, res) => {
 
 const getProductsByCategory = async (req, res) => {
   const { categoryId } = req.params;
-  const { page = 1, limit = 30, search = "", priceRange, company } = req.query;
+  const { 
+    page = 1, 
+    limit = 30, 
+    search = "", 
+    priceRange, 
+    company, 
+    sort = "" 
+  } = req.query;
 
   const searchQuery = {
     $or: [{ mainCategory: categoryId }, { subCategory: categoryId }],
@@ -117,13 +124,16 @@ const getProductsByCategory = async (req, res) => {
   }
 
   if (company) {
-    // Nếu company là một chuỗi, chia nó thành mảng
     const companies = Array.isArray(company) ? company : company.split(",");
     searchQuery.company = { $in: companies };
   }
-  
 
-  // Phân trang
+  let sortQuery = {};
+  if (sort === "price-asc") sortQuery = { price: 1 };  // Giá tăng dần
+  if (sort === "price-desc") sortQuery = { price: -1 }; // Giá giảm dần
+  if (sort === "newest") sortQuery = { createdAt: -1 }; // Mới nhất
+  if (sort === "best-seller") sortQuery = { sold: -1 }; // Bán chạy nhất
+
   const pageNumber = parseInt(page, 10);
   const pageSize = parseInt(limit, 10);
 
@@ -134,15 +144,13 @@ const getProductsByCategory = async (req, res) => {
   }
 
   try {
-    // Tổng số sản phẩm
     const totalProducts = await Product.countDocuments(searchQuery);
     const totalPages = Math.ceil(totalProducts / pageSize);
-
     const currentPage = pageNumber > totalPages ? totalPages : pageNumber;
 
-    // Lấy danh sách sản phẩm
     const products = await Product.find(searchQuery)
       .populate("discount")
+      .sort(sortQuery)  // Sắp xếp theo yêu cầu
       .skip((currentPage - 1) * pageSize)
       .limit(pageSize);
 

@@ -1,7 +1,7 @@
 const Banner = require("../models/bannerModel");
-const fs = require('fs');
-const path = require('path');
-const CustomError = require('../errors');
+const fs = require("fs");
+const path = require("path");
+const CustomError = require("../errors");
 
 const createBanner = async (req, res) => {
   try {
@@ -73,21 +73,29 @@ const deleteBanner = async (req, res) => {
 };
 
 const getBannersByCodes = async (req, res) => {
+  const { code } = req.params;
+
+  if (!code) {
+    return res.status(400).json({ message: "Please provide a banner code." });
+  }
+
   try {
-    const { codes } = req.body;
-    if (!Array.isArray(codes) || codes.length === 0) {
+    const banners = await Banner.find({ code });
+
+    if (banners.length === 0) {
       return res
-        .status(400)
-        .json({ success: false, message: "Codes must be a non-empty array" });
+        .status(404)
+        .json({ message: "No banners found for the provided code." });
     }
 
-    const banners = await Banner.find({ code: { $in: codes } });
-    return res.status(200).json({ success: true, data: banners });
+    return res.status(200).json({ data: banners });
   } catch (error) {
-    return res.status(500).json({ success: false, error: error.message });
+    console.error(error);
+    return res
+      .status(500)
+      .json({ message: "An error occurred while fetching banners." });
   }
 };
-
 
 const uploadImageBanner = async (req, res) => {
   if (!req.files || !req.files.images || req.files.images.length === 0) {
@@ -128,7 +136,6 @@ const uploadImageBanner = async (req, res) => {
   });
 };
 
-
 module.exports = {
   createBanner,
   getAllBanners,
@@ -136,5 +143,5 @@ module.exports = {
   updateBanner,
   deleteBanner,
   getBannersByCodes,
-  uploadImageBanner
+  uploadImageBanner,
 };

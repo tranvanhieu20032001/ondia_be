@@ -13,7 +13,6 @@ const BannerSchema = new mongoose.Schema(
     code: {
       type: String,
       required: [true, "Please provide banner code"],
-      unique: true,
     },
     isActive: {
       type: Boolean,
