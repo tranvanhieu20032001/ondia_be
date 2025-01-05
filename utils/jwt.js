@@ -20,7 +20,7 @@ const attachCookiesToResponse = ({ res, user, accessToken, refreshToken }) => {
   const cookieOptions = {
     httpOnly: true,
     signed: true,
-    secure: false,
+    secure: process.env.NODE_ENV === 'production',
     sameSite: process.env.NODE_ENV === 'production' ? 'None' : 'Lax',
   };
   
